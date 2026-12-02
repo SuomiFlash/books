@@ -1,0 +1,61 @@
+name: Add or update a book
+description: Adds a book to your lists, or changes one that is there (status, rating, dates, notes).
+title: "Book: "
+labels: ["book"]
+body:
+  - type: input
+    id: book_title
+    attributes:
+      label: Title
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author
+  - type: dropdown
+    id: status
+    attributes:
+      label: Status
+      options:
+        - Want to read
+        - Got it (on my shelf)
+        - Reading
+        - Read
+        - Did not finish
+        - Remove from my lists
+    validations:
+      required: true
+  - type: dropdown
+    id: rating
+    attributes:
+      label: Rating
+      options:
+        - None
+        - 5 ★★★★★
+        - 4 ★★★★
+        - 3 ★★★
+        - 2 ★★
+        - 1 ★
+  - type: input
+    id: started
+    attributes:
+      label: Started
+      placeholder: 2026-12-01
+  - type: input
+    id: finished
+    attributes:
+      label: Finished
+      placeholder: 2026-12-20
+  - type: input
+    id: current_page
+    attributes:
+      label: Current page
+  - type: input
+    id: isbn
+    attributes:
+      label: ISBN (optional)
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
