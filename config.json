@@ -3,5 +3,15 @@
   "owner": "SuomiFlash",
   "repo": "books",
   "goal": 24,
-  "favorite_authors": ["Pat Conroy", "Jodi Picoult", "Nora Roberts", "Patricia Cornwell", "Lars Kepler", "Sarah J. Maas", "Kazuo Ishiguro"]
+  "favorite_authors": [
+    "Pat Conroy",
+    "Jodi Picoult",
+    "Nora Roberts",
+    "Patricia Cornwell",
+    "Lars Kepler",
+    "Sarah J. Maas",
+    "Kazuo Ishiguro",
+    "Rebecca Yarros",
+    "Kyla Stone"
+  ]
 }
