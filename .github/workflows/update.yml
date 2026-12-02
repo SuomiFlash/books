@@ -1,0 +1,72 @@
+name: Update books
+
+on:
+  push:
+    branches: [main]
+    paths: ["books.csv", "shopping.csv", "recs.csv", "config.json", "scripts/**", "page/**"]
+  schedule:
+    - cron: "23 5 * * *"     # every morning: new releases and covers
+  workflow_dispatch:
+  issues:
+    types: [opened]           # the "Add or update a book" form
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # issues only from you, made with the book form
+    if: github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Book:'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: books-${{ github.run_id }}
+          restore-keys: books-
+      - name: Add the book from the form
+        if: github.event_name == 'issues'
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          python scripts/add_from_issue.py
+          git config user.name "books-bot"
+          git config user.email "books-bot@users.noreply.github.com"
+          git add books.csv
+          git commit -m "Update books.csv from issue #$ISSUE" || echo "no change"
+          git push
+          gh issue close "$ISSUE" --comment "Done — the dashboard is updating now (about 2 minutes)."
+      - name: Build
+        run: python scripts/build.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state
+          key: books-${{ github.run_id }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
