@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root { --bg: #14110f; --panel: #1f1a16; --panel2: #29221c; --line: #3a3028; --tx: #f3ece3; --mu: #a8998a; --gold: #e0a84f; --green: #6fbf8a; --red: #e07a6a; --blue: #7fb4e6;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--tx); font-family: var(--sans); }
+body { background: radial-gradient(1100px 480px at 50% -140px, #3a2a1c 0%, var(--bg) 62%) no-repeat, var(--bg); }
+a { color: var(--blue); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 18px 40px; }
+header { text-align: center; padding: 34px 0 10px; }
+header h1 { font-family: var(--serif); font-size: clamp(34px, 6vw, 58px); margin: 0; letter-spacing: -.01em; }
+header p { color: var(--mu); margin: 8px 0 0; font-size: 14px; }
+.upd { color: var(--mu); font-size: 11px; margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; cursor: pointer; }
+.tile:hover { border-color: var(--gold); }
+.tile .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--mu); }
+.tile .big { font-family: var(--serif); font-size: 38px; font-weight: 700; margin: 4px 0 0; }
+.tile .sub { font-size: 12px; color: var(--mu); }
+.search { display: flex; gap: 10px; margin: 0 0 18px; }
+.search input { flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--tx); border-radius: 8px; padding: 11px 14px; font: inherit; font-size: 15px; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin: 0 0 20px; }
+.sh { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.sh h2 { margin: 0; font-family: var(--serif); font-size: 22px; }
+.sh .note { color: var(--mu); font-size: 12px; }
+.sb { padding: 14px 18px 18px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.chip { background: var(--panel2); color: var(--mu); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer; min-height: 32px; }
+.chip.on { background: var(--gold); color: #1b140d; border-color: var(--gold); font-weight: 700; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px; }
+.card { cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.cv { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: var(--panel2); box-shadow: 0 6px 18px rgba(0,0,0,.45); transition: transform .15s; }
+.card:hover .cv, .card:focus .cv { transform: translateY(-3px); }
+.cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 14px; font-family: var(--serif); text-align: center; }
+.ph b { font-size: 17px; line-height: 1.2; } .ph span { font-size: 12px; margin-top: 8px; opacity: .8; }
+.badge { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 3px 7px; border-radius: 3px; background: var(--gold); color: #1b140d; }
+.badge.new { background: var(--green); } .badge.got { background: var(--blue); } .badge.more { background: #b08bd8; }
+.price { position: absolute; bottom: 8px; right: 8px; font-size: 12px; font-weight: 800; padding: 3px 7px; border-radius: 4px; background: rgba(20,17,15,.88); color: var(--gold); }
+.ct { font-weight: 700; font-size: 14px; line-height: 1.25; }
+.ca { color: var(--mu); font-size: 12px; }
+.cw { font-size: 12px; line-height: 1.35; opacity: .9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cbtn { display: flex; gap: 6px; margin-top: 2px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--gold); color: #1b140d; border: 0; border-radius: 6px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; min-height: 36px; }
+.btn.sm { padding: 5px 9px; font-size: 12px; min-height: 30px; }
+.btn.ghost { background: transparent; color: var(--tx); border: 1px solid var(--line); font-weight: 600; }
+.btn.ghost:hover { border-color: var(--gold); }
+.empty { color: var(--mu); font-size: 13px; }
+.more-btn { margin-top: 14px; }
+/* modal */
+.back { position: fixed; inset: 0; background: rgba(8,6,5,.78); z-index: 50; display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 26px 12px; }
+.box { position: relative; width: 100%; max-width: 860px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+@media (max-width: 640px) { .back { padding: 0; } .box { border-radius: 0; min-height: 100%; padding: 16px; } }
+.x { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--mu); font-size: 32px; cursor: pointer; width: 44px; height: 44px; }
+.md { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; }
+@media (max-width: 640px) { .md { grid-template-columns: 110px minmax(0, 1fr); gap: 14px; } }
+.md h3 { font-family: var(--serif); font-size: 28px; margin: 0 0 4px; line-height: 1.15; padding-right: 30px; }
+.md .by { color: var(--mu); margin-bottom: 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--mu); margin-bottom: 12px; }
+.facts b { color: var(--tx); }
+.desc { font-family: var(--serif); font-size: 16px; line-height: 1.55; white-space: pre-line; }
+.why { background: var(--panel2); border-left: 3px solid var(--gold); padding: 10px 12px; border-radius: 4px; font-size: 14px; margin: 12px 0; }
+.why small { display: block; color: var(--mu); margin-top: 4px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.reader { margin-top: 16px; display: none; }
+.reader.on { display: block; }
+.reader iframe { width: 100%; height: 640px; border: 0; border-radius: 8px; background: #fff; }
+@media (max-width: 640px) { .reader iframe { height: 72vh; } }
+.rbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--mu); margin-bottom: 6px; flex-wrap: wrap; }
+.shop-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.shop-row:last-child { border-bottom: 0; }
+.shop-row .mini { width: 54px; aspect-ratio: 2/3; border-radius: 3px; overflow: hidden; background: var(--panel2); }
+.shop-row .mini img { width: 100%; height: 100%; object-fit: cover; }
+.shop-row .p { text-align: right; font-weight: 800; color: var(--gold); font-size: 16px; } .shop-row .p small { display: block; font-weight: 400; color: var(--mu); font-size: 11px; }
+.shop-row.got { opacity: .55; }
+.foot { color: var(--mu); font-size: 12px; text-align: center; margin-top: 26px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>__TITLE__</h1>
+    <p>New books from authors you like, picks for your taste, your shopping list — with sample pages and Amazon used-book links.</p>
+    <div class="upd" id="upd"></div>
+  </header>
+  <div class="tiles" id="tiles"></div>
+  <div class="search"><input id="q" type="search" placeholder="Search title or author…" aria-label="Search books"></div>
+  <section id="s-new"><div class="sh"><h2>New from your authors</h2><span class="note">Released this year or last · checked daily</span></div><div class="sb" id="new"></div></section>
+  <section id="s-rec"><div class="sh"><h2>Recommended for you</h2><span class="note">Picked from what you liked</span></div><div class="sb"><div class="chips" id="recchips"></div><div id="rec"></div></div></section>
+  <section id="s-more"><div class="sh"><h2>More by authors you like</h2><span class="note">Their most-read books you don't have yet</span></div><div class="sb" id="more"></div></section>
+  <section id="s-shop"><div class="sh"><h2>Shopping list</h2><span class="note" id="shopnote"></span></div><div class="sb" id="shop"></div></section>
+  <section id="s-mine"><div class="sh"><h2>My books</h2><span class="note">Read, reading and on the shelf</span></div><div class="sb"><div class="chips" id="minechips"></div><div id="mine"></div></div></section>
+  <div class="foot">Tap a book for its description, a few sample pages and Amazon links (used and new).<br>
+    Covers and descriptions: Open Library. Sample pages: Google Books preview, when the publisher allows one. Prices: from your shopping list sheet.<br>
+    <a id="addlink" target="_blank" rel="noopener">+ Add or update a book</a></div>
+</div>
+<script>
+const DATA = /*__DATA__*/null;
+const B = DATA.books, CFG = DATA.cfg;
+const $ = (s) => document.querySelector(s);
+const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const money = (v) => v == null ? '' : '$' + v.toFixed(2);
+const q = (b) => encodeURIComponent(b.t + ' ' + b.a);
+const amazonUsed = (b) => b.i10 ? 'https://www.amazon.com/gp/offer-listing/' + b.i10 + '/?condition=used' : 'https://www.amazon.com/s?k=' + q(b) + '&i=stripbooks';
+const amazonPage = (b) => b.i10 ? 'https://www.amazon.com/dp/' + b.i10 : 'https://www.amazon.com/s?k=' + q(b) + '&i=stripbooks';
+const issue = (b, status) => 'https://github.com/' + CFG.owner + '/' + CFG.repo + '/issues/new?template=add-book.yml&title=' + encodeURIComponent('Book: ' + (b ? b.t : '')) +
+  (b ? '&book_title=' + encodeURIComponent(b.t) + '&author=' + encodeURIComponent(b.a) : '');
+let term = '';
+const match = (b) => !term || (b.t + ' ' + b.a).toLowerCase().includes(term);
+const hue = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
+function cover(b, badge) {
+  const c = mk('div', 'cv');
+  if (b.cover) { const i = mk('img'); i.src = b.cover; i.alt = ''; i.loading = 'lazy'; c.append(i); }
+  else { const p = mk('div', 'ph'); p.style.background = 'linear-gradient(160deg, hsl(' + hue(b.t) + ' 35% 32%), hsl(' + hue(b.a) + ' 30% 16%))'; p.append(mk('b', null, b.t), mk('span', null, b.a)); c.append(p); }
+  if (badge) c.append(mk('span', 'badge ' + badge[1], badge[0]));
+  if (b.price != null && !b.got) c.append(mk('span', 'price', money(b.price)));
+  return c;
+}
+function card(b, badge, line) {
+  const d = mk('div', 'card'); d.tabIndex = 0; d.setAttribute('role', 'button');
+  d.onclick = () => open(b); d.onkeydown = (e) => { if (e.key === 'Enter') open(b); };
+  d.append(cover(b, badge), mk('div', 'ct', b.t), mk('div', 'ca', b.a + (b.yr ? ' · ' + b.yr : '')));
+  if (line) d.append(mk('div', 'cw', line));
+  const bt = mk('div', 'cbtn'); const a = mk('a', 'btn sm', 'Amazon used'); a.href = amazonUsed(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation();
+  bt.append(a); d.append(bt);
+  return d;
+}
+function grid(el, rows, fn, limit) {
+  const all = rows.filter(match);
+  if (!all.length) { el.replaceChildren(mk('p', 'empty', term ? 'No matches.' : 'Nothing here yet — this fills in automatically.')); return; }
+  let n = limit || 999; const g = mk('div', 'grid');
+  const draw = () => { g.replaceChildren(...all.slice(0, n).map(fn)); };
+  draw(); const out = [g];
+  if (all.length > n) { const m = mk('button', 'btn ghost more-btn', 'Show all ' + all.length); m.onclick = () => { n = 999; draw(); m.remove(); }; out.push(m); }
+  el.replaceChildren(...out);
+}
+
+// ----- sections
+const NEW = B.filter((b) => b.st === 'new').sort((a, b) => (b.yr || 0) - (a.yr || 0) || (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+const REC = B.filter((b) => b.st === 'rec');
+const MORE = B.filter((b) => b.st === 'more');
+const SHOP = B.filter((b) => b.price != null || b.where || (b.st === 'want' && b.liked));
+const MINE = B.filter((b) => ['read', 'reading', 'owned', 'dnf'].includes(b.st));
+let recGroup = 'All', mineSt = 'all';
+function drawNew() { grid($('#new'), NEW, (b) => card(b, ['New ' + (b.yr || ''), 'new'], b.why), 12); }
+function drawRec() {
+  const groups = ['All', ...new Set(REC.map((b) => b.group).filter(Boolean))];
+  $('#recchips').replaceChildren(...groups.map((g) => { const c = mk('button', 'chip' + (g === recGroup ? ' on' : ''), g); c.onclick = () => { recGroup = g; drawRec(); }; return c; }));
+  grid($('#rec'), REC.filter((b) => recGroup === 'All' || b.group === recGroup), (b) => card(b, null, b.why), recGroup === 'All' ? 18 : 0);
+}
+function drawMore() { grid($('#more'), MORE, (b) => card(b, ['More', 'more'], b.why), 12); }
+function drawShop() {
+  const rows = SHOP.filter(match).sort((a, b) => (a.got ? 1 : 0) - (b.got ? 1 : 0) || (a.price ?? 99) - (b.price ?? 99));
+  const open_ = SHOP.filter((b) => !b.got), tot = open_.reduce((s, b) => s + (b.price || 0), 0);
+  $('#shopnote').textContent = open_.length + ' to buy · ' + money(tot) + ' total (used, incl. shipping)';
+  if (!rows.length) { $('#shop').replaceChildren(mk('p', 'empty', 'No matches.')); return; }
+  $('#shop').replaceChildren(...rows.map((b) => { const r = mk('div', 'shop-row' + (b.got ? ' got' : '')); r.onclick = () => open(b);
+    const mini = mk('div', 'mini'); if (b.cover) { const i = mk('img'); i.src = b.cover; i.alt = ''; i.loading = 'lazy'; mini.append(i); }
+    const mid = mk('div'); mid.append(mk('div', 'ct', b.t + (b.got ? '  ✓ got it' : '')), mk('div', 'ca', b.a + (b.liked ? ' · because you liked ' + b.liked : '')), mk('div', 'cw', b.why || ''));
+    const p = mk('div', 'p', money(b.price)); p.append(mk('small', null, [b.where, b.tip].filter(Boolean).join(' · ')));
+    const a = mk('a', 'btn sm', 'Amazon used'); a.href = amazonUsed(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation(); p.append(a);
+    r.append(mini, mid, p); return r; }));
+}
+function drawMine() {
+  const L = { all: 'All', read: 'Read', reading: 'Reading', owned: 'On my shelf', dnf: 'Did not finish' };
+  $('#minechips').replaceChildren(...Object.entries(L).filter(([k]) => k === 'all' || MINE.some((b) => b.st === k)).map(([k, v]) => { const c = mk('button', 'chip' + (k === mineSt ? ' on' : ''), v); c.onclick = () => { mineSt = k; drawMine(); }; return c; }));
+  const rows = MINE.filter((b) => mineSt === 'all' || b.st === mineSt).sort((a, b) => (b.fin || '').localeCompare(a.fin || ''));
+  grid($('#mine'), rows, (b) => card(b, b.st === 'reading' ? ['Reading', 'got'] : b.st === 'owned' ? ['On shelf', 'got'] : null, b.r ? '★'.repeat(Math.round(b.r)) : b.notes), 0);
+}
+function drawTiles() {
+  const year = new Date().getFullYear(), readY = MINE.filter((b) => b.st === 'read' && (b.fin || '').startsWith(String(year))).length;
+  const T = [['New releases', NEW.length, 'from authors on your lists', '#s-new'], ['Recommended', REC.length, 'picked for your taste', '#s-rec'],
+    ['Shopping list', SHOP.filter((b) => !b.got).length, money(SHOP.filter((b) => !b.got).reduce((s, b) => s + (b.price || 0), 0)) + ' used', '#s-shop'],
+    ['Read', MINE.filter((b) => b.st === 'read').length, readY + ' this year' + (CFG.goal ? ' · goal ' + CFG.goal : ''), '#s-mine']];
+  $('#tiles').replaceChildren(...T.map(([l, n, s, to]) => { const t = mk('div', 'tile'); t.onclick = () => document.querySelector(to).scrollIntoView({ behavior: 'smooth' });
+    t.append(mk('div', 'lbl', l), mk('div', 'big', String(n)), mk('div', 'sub', s)); return t; }));
+}
+function drawAll() { drawTiles(); drawNew(); drawRec(); drawMore(); drawShop(); drawMine(); }
+
+// ----- book details, sample pages and links
+let back = null;
+function close() { if (back) { back.remove(); back = null; document.body.style.overflow = ''; history.replaceState(null, '', location.pathname); } }
+function open(b) {
+  close(); back = mk('div', 'back'); back.onclick = (e) => { if (e.target === back) close(); };
+  const box = mk('div', 'box'); back.append(box);
+  const x = mk('button', 'x', '×'); x.setAttribute('aria-label', 'Close'); x.onclick = close; box.append(x);
+  const md = mk('div', 'md'); const left = mk('div'); left.append(cover(b)); const right = mk('div');
+  right.append(mk('h3', null, b.t), mk('div', 'by', b.a));
+  const facts = mk('div', 'facts'); const f = (l, v) => { if (v == null || v === '') return; const s = mk('span'); s.append(document.createTextNode(l + ' '), mk('b', null, String(v))); facts.append(s); };
+  f('First published', b.yr); f('Pages', b.pages); f('Genre', b.genre !== 'Other' ? b.genre : null); f('Open Library rating', b.olr ? b.olr + ' / 5 (' + b.olrn + ')' : null);
+  f('Your rating', b.r ? '★'.repeat(Math.round(b.r)) : null); f('Used price', b.price != null ? money(b.price) + (b.where ? ' at ' + b.where : '') : null);
+  right.append(facts);
+  if (b.why || b.liked) { const w = mk('div', 'why', b.why || ''); if (b.liked) w.append(mk('small', null, 'Because you liked ' + b.liked + (b.tip ? ' · Tip: ' + b.tip : ''))); right.append(w); }
+  right.append(mk('div', 'desc', b.desc || 'No description available yet. Try the sample pages or the Amazon page.'));
+  if (b.notes) right.append(mk('div', 'why', 'Your notes: ' + b.notes));
+  const acts = mk('div', 'acts');
+  const link = (txt, href, cls) => { const a = mk('a', 'btn' + (cls ? ' ' + cls : ''), txt); a.href = href; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); };
+  const rd = mk('button', 'btn', '📖 Read sample pages'); acts.append(rd);
+  link('Amazon — used offers', amazonUsed(b)); link('Amazon page (new & Kindle)', amazonPage(b), 'ghost');
+  link('ThriftBooks', 'https://www.thriftbooks.com/browse/?b.search=' + q(b), 'ghost');
+  if (b.ol) link('Open Library', 'https://openlibrary.org' + b.ol, 'ghost');
+  link(b.st === 'rec' || b.st === 'new' || b.st === 'more' ? '+ Add to my list' : 'Update this book', issue(b), 'ghost');
+  right.append(acts);
+  md.append(left, right); box.append(md);
+  // sample pages: Google Books embedded viewer by ISBN (English editions first); "next edition" if one has no preview
+  const reader = mk('div', 'reader'); const bar = mk('div', 'rbar'); const fr = mk('iframe'); fr.title = 'Sample pages'; fr.setAttribute('allowfullscreen', '');
+  const isb = (b.isbns || []).slice(0, 8); let k = 0;
+  const nextBtn = mk('button', 'btn sm ghost', 'Try another edition'); const lab = mk('span');
+  const load = () => {
+    if (isb.length) { fr.src = 'https://books.google.com/books?vid=ISBN' + isb[k] + '&printsec=frontcover&output=embed'; lab.textContent = 'Edition ' + (k + 1) + ' of ' + isb.length + ' (ISBN ' + isb[k] + '). If it says no preview, try another edition.'; }
+    else { fr.src = 'https://books.google.com/books?q=' + q(b) + '&output=embed'; lab.textContent = 'Searching Google Books…'; }
+  };
+  nextBtn.onclick = () => { k = (k + 1) % Math.max(1, isb.length); load(); };
+  bar.append(lab, ...(isb.length > 1 ? [nextBtn] : []));
+  if (b.ia && (b.ebook === 'borrowable' || b.ebook === 'public')) { const a = mk('a', null, b.ebook === 'public' ? 'Read free at Internet Archive' : 'Borrow free (Internet Archive)'); a.href = 'https://archive.org/details/' + b.ia; a.target = '_blank'; a.rel = 'noopener'; bar.append(a); }
+  reader.append(bar, fr); box.append(reader);
+  rd.onclick = () => { if (!reader.classList.contains('on')) { reader.classList.add('on'); load(); reader.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else reader.classList.remove('on'); };
+  document.body.append(back); document.body.style.overflow = 'hidden';
+  history.replaceState(null, '', '#' + encodeURIComponent(b.t));
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+$('#q').addEventListener('input', (e) => { term = e.target.value.trim().toLowerCase(); drawAll(); });
+$('#addlink').href = issue(null);
+$('#upd').textContent = 'Updated ' + new Date(DATA.gen).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+drawAll();
+if (location.hash.length > 1) { const t = decodeURIComponent(location.hash.slice(1)); const b = B.find((x) => x.t === t); if (b) open(b); }
+</script>
+</body>
+</html>
