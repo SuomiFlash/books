@@ -78,6 +78,14 @@ section { background: var(--panel); border: 1px solid var(--line); border-radius
 .shop-row .mini img { width: 100%; height: 100%; object-fit: cover; }
 .shop-row .p { text-align: right; font-weight: 800; color: var(--gold); font-size: 16px; } .shop-row .p small { display: block; font-weight: 400; color: var(--mu); font-size: 11px; }
 .shop-row.got { opacity: .55; }
+.url { font-size: 12px; color: var(--mu); word-break: break-all; margin-top: 6px; }
+.url a { color: var(--blue); }
+.taste { font-size: 13px; color: var(--mu); margin-bottom: 14px; line-height: 1.8; }
+.taste span { display: inline-block; background: var(--panel2); border: 1px solid var(--line); color: var(--tx); border-radius: 999px; padding: 1px 9px; margin: 0 4px 4px 0; font-size: 12px; }
+.alist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.arow { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+.arow:hover { border-color: var(--gold); } .arow b { font-family: var(--serif); font-size: 17px; } .arow div { font-size: 12px; color: var(--mu); margin-top: 3px; }
+.badge.match { background: #e0a84f; } .badge.fresh { background: #7fb4e6; }
 .foot { color: var(--mu); font-size: 12px; text-align: center; margin-top: 26px; line-height: 1.6; }
 </style>
 </head>
@@ -85,17 +93,19 @@ section { background: var(--panel); border: 1px solid var(--line); border-radius
 <div class="wrap">
   <header>
     <h1>__TITLE__</h1>
-    <p>New books from authors you like, picks for your taste, your shopping list — with sample pages and Amazon used-book links.</p>
+    <p>New books from your authors and picks matched to your taste — with sample pages and Amazon links.</p>
     <div class="upd" id="upd"></div>
   </header>
   <div class="tiles" id="tiles"></div>
   <div class="search"><input id="q" type="search" placeholder="Search title or author…" aria-label="Search books"></div>
   <section id="s-new"><div class="sh"><h2>New from your authors</h2><span class="note">Released this year or last · checked daily</span></div><div class="sb" id="new"></div></section>
-  <section id="s-rec"><div class="sh"><h2>Recommended for you</h2><span class="note">Picked from what you liked</span></div><div class="sb"><div class="chips" id="recchips"></div><div id="rec"></div></div></section>
+  <section id="s-match"><div class="sh"><h2>Smart picks for you</h2><span class="note">Scored against your taste · updated daily</span></div><div class="sb"><div class="taste" id="taste"></div><div id="match"></div></div></section>
+  <section id="s-auth"><div class="sh"><h2>Authors you might like</h2><span class="note">New to you, close to your taste</span></div><div class="sb" id="authors"></div></section>
+  <section id="s-rec"><div class="sh"><h2>Hand-picked</h2><span class="note">By taste group</span></div><div class="sb"><div class="chips" id="recchips"></div><div id="rec"></div></div></section>
   <section id="s-more"><div class="sh"><h2>More by authors you like</h2><span class="note">Their most-read books you don't have yet</span></div><div class="sb" id="more"></div></section>
   <section id="s-shop"><div class="sh"><h2>Shopping list</h2><span class="note" id="shopnote"></span></div><div class="sb" id="shop"></div></section>
   <section id="s-mine"><div class="sh"><h2>My books</h2><span class="note">Read, reading and on the shelf</span></div><div class="sb"><div class="chips" id="minechips"></div><div id="mine"></div></div></section>
-  <div class="foot">Tap a book for its description, a few sample pages and Amazon links (used and new).<br>
+  <div class="foot">Tap a book for its description, a few sample pages and its Amazon link.<br>
     Covers and descriptions: Open Library. Sample pages: Google Books preview, when the publisher allows one. Prices: from your shopping list sheet.<br>
     <a id="addlink" target="_blank" rel="noopener">+ Add or update a book</a></div>
 </div>
@@ -106,8 +116,8 @@ const $ = (s) => document.querySelector(s);
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const money = (v) => v == null ? '' : '$' + v.toFixed(2);
 const q = (b) => encodeURIComponent(b.t + ' ' + b.a);
-const amazonUsed = (b) => b.i10 ? 'https://www.amazon.com/gp/offer-listing/' + b.i10 + '/?condition=used' : 'https://www.amazon.com/s?k=' + q(b) + '&i=stripbooks';
-const amazonPage = (b) => b.i10 ? 'https://www.amazon.com/dp/' + b.i10 : 'https://www.amazon.com/s?k=' + q(b) + '&i=stripbooks';
+// one plain Amazon books search per book (title + author); the results page shows new, used and Kindle prices
+const amazon = (b) => 'https://www.amazon.com/s?k=' + encodeURIComponent(b.t + ' ' + b.a).replace(/%20/g, '+') + '&i=stripbooks';
 const issue = (b, status) => 'https://github.com/' + CFG.owner + '/' + CFG.repo + '/issues/new?template=add-book.yml&title=' + encodeURIComponent('Book: ' + (b ? b.t : '')) +
   (b ? '&book_title=' + encodeURIComponent(b.t) + '&author=' + encodeURIComponent(b.a) : '');
 let term = '';
@@ -127,7 +137,7 @@ function card(b, badge, line) {
   d.onclick = () => open(b); d.onkeydown = (e) => { if (e.key === 'Enter') open(b); };
   d.append(cover(b, badge), mk('div', 'ct', b.t), mk('div', 'ca', b.a + (b.yr ? ' · ' + b.yr : '')));
   if (line) d.append(mk('div', 'cw', line));
-  const bt = mk('div', 'cbtn'); const a = mk('a', 'btn sm', 'Amazon used'); a.href = amazonUsed(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation();
+  const bt = mk('div', 'cbtn'); const a = mk('a', 'btn sm', 'Amazon'); a.href = amazon(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation();
   bt.append(a); d.append(bt);
   return d;
 }
@@ -145,6 +155,7 @@ function grid(el, rows, fn, limit) {
 const NEW = B.filter((b) => b.st === 'new').sort((a, b) => (b.yr || 0) - (a.yr || 0) || (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
 const REC = B.filter((b) => b.st === 'rec');
 const MORE = B.filter((b) => b.st === 'more');
+const MATCH = B.filter((b) => b.st === 'match').sort((a, b) => b.score - a.score);
 const SHOP = B.filter((b) => b.price != null || b.where || (b.st === 'want' && b.liked));
 const MINE = B.filter((b) => ['read', 'reading', 'owned', 'dnf'].includes(b.st));
 let recGroup = 'All', mineSt = 'all';
@@ -153,6 +164,18 @@ function drawRec() {
   const groups = ['All', ...new Set(REC.map((b) => b.group).filter(Boolean))];
   $('#recchips').replaceChildren(...groups.map((g) => { const c = mk('button', 'chip' + (g === recGroup ? ' on' : ''), g); c.onclick = () => { recGroup = g; drawRec(); }; return c; }));
   grid($('#rec'), REC.filter((b) => recGroup === 'All' || b.group === recGroup), (b) => card(b, null, b.why), recGroup === 'All' ? 18 : 0);
+}
+function drawMatch() {
+  const t = DATA.taste || []; $('#taste').replaceChildren(...(t.length ? [document.createTextNode('What you like, learned from your books: ')] : []), ...t.slice(0, 12).map((x) => mk('span', null, x)));
+  grid($('#match'), MATCH, (b) => card(b, b.newauthor ? ['New author', 'fresh'] : ['Match', 'match'], b.why + (b.liked ? ' Like ' + b.liked + '.' : '')), 18);
+}
+function drawAuthors() {
+  const A = (DATA.authors || []).filter((x) => !term || x.a.toLowerCase().includes(term));
+  if (!A.length) { $('#authors').replaceChildren(mk('p', 'empty', 'Fills in after the next update.')); return; }
+  const l = mk('div', 'alist'); l.append(...A.map((x) => { const r = mk('div', 'arow'); const bk = B.find((b) => b.a === x.a);
+    r.onclick = () => bk ? open(bk) : window.open('https://www.amazon.com/s?k=' + encodeURIComponent(x.a).replace(/%20/g, '+') + '&i=stripbooks', '_blank', 'noopener');
+    r.append(mk('b', null, x.a), mk('div', null, 'Start with: ' + x.top), mk('div', null, 'Because you like ' + x.why)); return r; }));
+  $('#authors').replaceChildren(l);
 }
 function drawMore() { grid($('#more'), MORE, (b) => card(b, ['More', 'more'], b.why), 12); }
 function drawShop() {
@@ -164,7 +187,7 @@ function drawShop() {
     const mini = mk('div', 'mini'); if (b.cover) { const i = mk('img'); i.src = b.cover; i.alt = ''; i.loading = 'lazy'; mini.append(i); }
     const mid = mk('div'); mid.append(mk('div', 'ct', b.t + (b.got ? '  ✓ got it' : '')), mk('div', 'ca', b.a + (b.liked ? ' · because you liked ' + b.liked : '')), mk('div', 'cw', b.why || ''));
     const p = mk('div', 'p', money(b.price)); p.append(mk('small', null, [b.where, b.tip].filter(Boolean).join(' · ')));
-    const a = mk('a', 'btn sm', 'Amazon used'); a.href = amazonUsed(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation(); p.append(a);
+    const a = mk('a', 'btn sm', 'Amazon'); a.href = amazon(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation(); p.append(a);
     r.append(mini, mid, p); return r; }));
 }
 function drawMine() {
@@ -175,13 +198,13 @@ function drawMine() {
 }
 function drawTiles() {
   const year = new Date().getFullYear(), readY = MINE.filter((b) => b.st === 'read' && (b.fin || '').startsWith(String(year))).length;
-  const T = [['New releases', NEW.length, 'from authors on your lists', '#s-new'], ['Recommended', REC.length, 'picked for your taste', '#s-rec'],
+  const T = [['New releases', NEW.length, 'from your authors', '#s-new'], ['Smart picks', MATCH.length, 'matched to your taste', '#s-match'],
     ['Shopping list', SHOP.filter((b) => !b.got).length, money(SHOP.filter((b) => !b.got).reduce((s, b) => s + (b.price || 0), 0)) + ' used', '#s-shop'],
     ['Read', MINE.filter((b) => b.st === 'read').length, readY + ' this year' + (CFG.goal ? ' · goal ' + CFG.goal : ''), '#s-mine']];
   $('#tiles').replaceChildren(...T.map(([l, n, s, to]) => { const t = mk('div', 'tile'); t.onclick = () => document.querySelector(to).scrollIntoView({ behavior: 'smooth' });
     t.append(mk('div', 'lbl', l), mk('div', 'big', String(n)), mk('div', 'sub', s)); return t; }));
 }
-function drawAll() { drawTiles(); drawNew(); drawRec(); drawMore(); drawShop(); drawMine(); }
+function drawAll() { drawTiles(); drawNew(); drawMatch(); drawAuthors(); drawRec(); drawMore(); drawShop(); drawMine(); }
 
 // ----- book details, sample pages and links
 let back = null;
@@ -193,7 +216,7 @@ function open(b) {
   const md = mk('div', 'md'); const left = mk('div'); left.append(cover(b)); const right = mk('div');
   right.append(mk('h3', null, b.t), mk('div', 'by', b.a));
   const facts = mk('div', 'facts'); const f = (l, v) => { if (v == null || v === '') return; const s = mk('span'); s.append(document.createTextNode(l + ' '), mk('b', null, String(v))); facts.append(s); };
-  f('First published', b.yr); f('Pages', b.pages); f('Genre', b.genre !== 'Other' ? b.genre : null); f('Open Library rating', b.olr ? b.olr + ' / 5 (' + b.olrn + ')' : null);
+  f('First published', b.yr); f('Pages', b.pages); f('Group', b.group || null); f('Open Library rating', b.olr ? b.olr + ' / 5 (' + b.olrn + ')' : null);
   f('Your rating', b.r ? '★'.repeat(Math.round(b.r)) : null); f('Used price', b.price != null ? money(b.price) + (b.where ? ' at ' + b.where : '') : null);
   right.append(facts);
   if (b.why || b.liked) { const w = mk('div', 'why', b.why || ''); if (b.liked) w.append(mk('small', null, 'Because you liked ' + b.liked + (b.tip ? ' · Tip: ' + b.tip : ''))); right.append(w); }
@@ -202,11 +225,13 @@ function open(b) {
   const acts = mk('div', 'acts');
   const link = (txt, href, cls) => { const a = mk('a', 'btn' + (cls ? ' ' + cls : ''), txt); a.href = href; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); };
   const rd = mk('button', 'btn', '📖 Read sample pages'); acts.append(rd);
-  link('Amazon — used offers', amazonUsed(b)); link('Amazon page (new & Kindle)', amazonPage(b), 'ghost');
+  link('Open on Amazon', amazon(b));
   link('ThriftBooks', 'https://www.thriftbooks.com/browse/?b.search=' + q(b), 'ghost');
   if (b.ol) link('Open Library', 'https://openlibrary.org' + b.ol, 'ghost');
-  link(b.st === 'rec' || b.st === 'new' || b.st === 'more' ? '+ Add to my list' : 'Update this book', issue(b), 'ghost');
+  link(['rec', 'new', 'more', 'match'].includes(b.st) ? '+ Add to my list' : 'Update this book', issue(b), 'ghost');
+  if (['rec', 'new', 'more', 'match', 'want'].includes(b.st)) link('👎 Not interested', issue(b), 'ghost');
   right.append(acts);
+  const u = mk('div', 'url'); const ua = mk('a', null, amazon(b)); ua.href = amazon(b); ua.target = '_blank'; ua.rel = 'noopener'; u.append(document.createTextNode('Amazon: '), ua); right.append(u);
   md.append(left, right); box.append(md);
   // sample pages: Google Books embedded viewer by ISBN (English editions first); "next edition" if one has no preview
   const reader = mk('div', 'reader'); const bar = mk('div', 'rbar'); const fr = mk('iframe'); fr.title = 'Sample pages'; fr.setAttribute('allowfullscreen', '');
