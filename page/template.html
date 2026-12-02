@@ -129,6 +129,28 @@ let MARK = {}; try { MARK = JSON.parse(localStorage.getItem('bookMarks') || '{}'
 let NOAUTH = {}; try { NOAUTH = JSON.parse(localStorage.getItem('bookNoAuthors') || '{}'); } catch (e) { NOAUTH = {}; }
 const saveMarks = () => { try { localStorage.setItem('bookMarks', JSON.stringify(MARK)); localStorage.setItem('bookNoAuthors', JSON.stringify(NOAUTH)); } catch (e) {} };
 let showHidden = false;
+// ----- learning in the browser: every mark nudges the topics of that book up (want / read) or down (not interested)
+const BYKEY = Object.fromEntries(B.map((b) => [KEY(b), b]));
+let FB = {}, FBN = 0;
+function learn() {
+  FB = {}; FBN = 0;
+  for (const [k, v] of Object.entries(MARK)) { const b = BYKEY[k]; if (!b || !(b.tags || []).length) continue;
+    const w = v === 'no' ? -1.5 : v === 'read' ? 1.2 : 1.0; FBN++;
+    for (const t of b.tags) FB[t] = (FB[t] || 0) + w / Math.sqrt(b.tags.length); }
+}
+function adj(b) {                         // base score from the daily update, nudged by your marks
+  const base = b.score || (b.st === 'rec' ? 2.2 : 1.8), tg = b.tags || [];
+  if (!FBN || !tg.length) return base;
+  const nudge = tg.reduce((s, t) => s + (FB[t] || 0), 0) / Math.sqrt(tg.length);
+  return base * Math.min(1.8, Math.max(0.35, 1 + 0.22 * nudge));
+}
+function likeWhich(b) {                   // the saved / read book it is most like, for the reason line
+  let best = null, bs = 0; const tg = new Set(b.tags || []);
+  for (const [k, v] of Object.entries(MARK)) { if (v === 'no') continue; const m = BYKEY[k]; if (!m || m === b) continue;
+    const o = (m.tags || []).filter((t) => tg.has(t)).length; if (o > bs) { bs = o; best = m; } }
+  return bs >= 2 ? best : null;
+}
+learn();
 const hidden = (b) => !showHidden && (MARK[KEY(b)] === 'no' || (NOAUTH[(b.a || '').toLowerCase()] && !['read', 'reading', 'owned'].includes(b.st)));
 const match = (b) => !hidden(b) && (!term || (b.t + ' ' + b.a).toLowerCase().includes(term));
 const hue = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -172,11 +194,22 @@ function drawNew() { grid($('#new'), NEW, (b) => card(b, ['New ' + (b.yr || ''),
 function drawRec() {
   const groups = ['All', ...new Set(REC.map((b) => b.group).filter(Boolean))];
   $('#recchips').replaceChildren(...groups.map((g) => { const c = mk('button', 'chip' + (g === recGroup ? ' on' : ''), g); c.onclick = () => { recGroup = g; drawRec(); }; return c; }));
-  grid($('#rec'), REC.filter((b) => recGroup === 'All' || b.group === recGroup), (b) => card(b, null, b.why), recGroup === 'All' ? 18 : 0);
+  grid($('#rec'), REC.filter((b) => (recGroup === 'All' || b.group === recGroup) && !MARK[KEY(b)]).sort((a, b) => adj(b) - adj(a)), (b) => card(b, null, b.why), recGroup === 'All' ? 18 : 0);
 }
 function drawMatch() {
-  const t = DATA.taste || []; $('#taste').replaceChildren(...(t.length ? [document.createTextNode('What you like, learned from your books: ')] : []), ...t.slice(0, 12).map((x) => mk('span', null, x)));
-  grid($('#match'), MATCH, (b) => card(b, b.newauthor ? ['New author', 'fresh'] : ['Match', 'match'], b.why + (b.liked ? ' Like ' + b.liked + '.' : '')), 18);
+  const t = DATA.taste || []; const parts = [];
+  if (t.length) parts.push(document.createTextNode('What you like, learned from your books: '), ...t.slice(0, 12).map((x) => mk('span', null, x)));
+  if (FBN) { const up = Object.entries(FB).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k);
+    const dn = Object.entries(FB).filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([k]) => k);
+    const l = mk('div'); l.style.marginTop = '6px'; l.append(document.createTextNode('Learning from your ' + FBN + ' mark' + (FBN > 1 ? 's' : '') + ' in this browser — '));
+    if (up.length) l.append(document.createTextNode('more: ' + up.join(', ') + '. '));
+    if (dn.length) l.append(document.createTextNode('less: ' + dn.join(', ') + '. '));
+    const r = mk('a', null, 'Reset'); r.href = '#'; r.onclick = (e) => { e.preventDefault(); if (confirm('Clear all your Want / Read / Not interested marks in this browser?')) { MARK = {}; NOAUTH = {}; saveMarks(); learn(); drawAll(); } };
+    l.append(r); parts.push(l); }
+  $('#taste').replaceChildren(...parts);
+  const rows = MATCH.filter((b) => !MARK[KEY(b)]).sort((a, b) => adj(b) - adj(a));
+  grid($('#match'), rows, (b) => { const lk = FBN ? likeWhich(b) : null;
+    return card(b, b.newauthor ? ['New author', 'fresh'] : ['Match', 'match'], lk ? 'More like ' + lk.t + ', which you ' + (MARK[KEY(lk)] === 'read' ? 'read' : 'saved') + '. ' + b.why : b.why + (b.liked ? ' Like ' + b.liked + '.' : '')); }, 18);
 }
 function drawAuthors() {
   const A = (DATA.authors || []).filter((x) => !term || x.a.toLowerCase().includes(term));
@@ -207,7 +240,7 @@ function drawMine() {
 }
 function drawTiles() {
   const year = new Date().getFullYear(), readY = MINE.filter((b) => b.st === 'read' && (b.fin || '').startsWith(String(year))).length;
-  const T = [['New releases', NEW.length, 'from your authors', '#s-new'], ['Smart picks', MATCH.length, 'matched to your taste', '#s-match'],
+  const T = [['New releases', NEW.length, 'from your authors', '#s-new'], ['Smart picks', MATCH.filter((b) => !MARK[KEY(b)]).length, 'matched to your taste', '#s-match'],
     ['Shopping list', SHOP.filter((b) => !b.got).length, money(SHOP.filter((b) => !b.got).reduce((s, b) => s + (b.price || 0), 0)) + ' used', '#s-shop'],
     ['Read', MINE.filter((b) => b.st === 'read').length, readY + ' this year' + (CFG.goal ? ' · goal ' + CFG.goal : ''), '#s-mine']];
   $('#tiles').replaceChildren(...T.map(([l, n, s, to]) => { const t = mk('div', 'tile'); t.onclick = () => document.querySelector(to).scrollIntoView({ behavior: 'smooth' });
@@ -245,7 +278,7 @@ function open(b) {
   link('ThriftBooks', 'https://www.thriftbooks.com/browse/?b.search=' + q(b), 'ghost');
   if (b.ol) link('Open Library', 'https://openlibrary.org' + b.ol, 'ghost');
   const markBtn = (val, on, off) => { const m = mk('button', 'btn ' + (MARK[KEY(b)] === val ? '' : 'ghost'), MARK[KEY(b)] === val ? on : off);
-    m.onclick = () => { if (MARK[KEY(b)] === val) delete MARK[KEY(b)]; else MARK[KEY(b)] = val; saveMarks(); drawAll(); open(b); }; acts.append(m); };
+    m.onclick = () => { if (MARK[KEY(b)] === val) delete MARK[KEY(b)]; else MARK[KEY(b)] = val; saveMarks(); learn(); drawAll(); if (val === 'no' && MARK[KEY(b)] === 'no') close(); else open(b); }; acts.append(m); };
   markBtn('want', '★ On my want list', '☆ Want to read'); markBtn('read', '✓ Read', '✓ Read it'); markBtn('no', '👎 Not interested (undo)', '👎 Not interested');
   if (b.a && !['read', 'reading', 'owned'].includes(b.st)) { const al = (b.a || '').toLowerCase(); const m = mk('button', 'btn ghost', NOAUTH[al] ? 'Show ' + b.a + ' again' : 'Hide all by ' + b.a);
     m.onclick = () => { if (NOAUTH[al]) delete NOAUTH[al]; else NOAUTH[al] = 1; saveMarks(); drawAll(); if (NOAUTH[al]) close(); else open(b); }; acts.append(m); }
