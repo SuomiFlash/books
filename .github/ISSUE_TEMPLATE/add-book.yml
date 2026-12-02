@@ -42,12 +42,12 @@ body:
     id: started
     attributes:
       label: Started
-      placeholder: 2026-12-01
+      placeholder: "2026-12-01"
   - type: input
     id: finished
     attributes:
       label: Finished
-      placeholder: 2026-12-20
+      placeholder: "2026-12-20"
   - type: input
     id: current_page
     attributes:
