@@ -78,14 +78,6 @@ section { background: var(--panel); border: 1px solid var(--line); border-radius
 .shop-row .mini img { width: 100%; height: 100%; object-fit: cover; }
 .shop-row .p { text-align: right; font-weight: 800; color: var(--gold); font-size: 16px; } .shop-row .p small { display: block; font-weight: 400; color: var(--mu); font-size: 11px; }
 .shop-row.got { opacity: .55; }
-.url { font-size: 12px; color: var(--mu); word-break: break-all; margin-top: 6px; }
-.url a { color: var(--blue); }
-.taste { font-size: 13px; color: var(--mu); margin-bottom: 14px; line-height: 1.8; }
-.taste span { display: inline-block; background: var(--panel2); border: 1px solid var(--line); color: var(--tx); border-radius: 999px; padding: 1px 9px; margin: 0 4px 4px 0; font-size: 12px; }
-.alist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.arow { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
-.arow:hover { border-color: var(--gold); } .arow b { font-family: var(--serif); font-size: 17px; } .arow div { font-size: 12px; color: var(--mu); margin-top: 3px; }
-.badge.match { background: #e0a84f; } .badge.fresh { background: #7fb4e6; }
 .foot { color: var(--mu); font-size: 12px; text-align: center; margin-top: 26px; line-height: 1.6; }
 </style>
 </head>
@@ -93,23 +85,19 @@ section { background: var(--panel); border: 1px solid var(--line); border-radius
 <div class="wrap">
   <header>
     <h1>__TITLE__</h1>
-    <p>New books from your authors and picks matched to your taste — with sample pages and Amazon links.</p>
+    <p>New books from authors you like, picks for your taste, your shopping list — with sample pages and Amazon used-book links.</p>
     <div class="upd" id="upd"></div>
   </header>
   <div class="tiles" id="tiles"></div>
   <div class="search"><input id="q" type="search" placeholder="Search title or author…" aria-label="Search books"></div>
-  <section id="s-saved" hidden><div class="sh"><h2>My saved list</h2><span class="note">Saved in this browser</span></div><div class="sb" id="saved"></div></section>
   <section id="s-new"><div class="sh"><h2>New from your authors</h2><span class="note">Released this year or last · checked daily</span></div><div class="sb" id="new"></div></section>
-  <section id="s-match"><div class="sh"><h2>Smart picks for you</h2><span class="note">Scored against your taste · updated daily</span></div><div class="sb"><div class="taste" id="taste"></div><div id="match"></div></div></section>
-  <section id="s-auth"><div class="sh"><h2>Authors you might like</h2><span class="note">New to you, close to your taste</span></div><div class="sb" id="authors"></div></section>
-  <section id="s-rec"><div class="sh"><h2>Hand-picked</h2><span class="note">By taste group</span></div><div class="sb"><div class="chips" id="recchips"></div><div id="rec"></div></div></section>
+  <section id="s-rec"><div class="sh"><h2>Recommended for you</h2><span class="note">Picked from what you liked</span></div><div class="sb"><div class="chips" id="recchips"></div><div id="rec"></div></div></section>
   <section id="s-more"><div class="sh"><h2>More by authors you like</h2><span class="note">Their most-read books you don't have yet</span></div><div class="sb" id="more"></div></section>
   <section id="s-shop"><div class="sh"><h2>Shopping list</h2><span class="note" id="shopnote"></span></div><div class="sb" id="shop"></div></section>
   <section id="s-mine"><div class="sh"><h2>My books</h2><span class="note">Read, reading and on the shelf</span></div><div class="sb"><div class="chips" id="minechips"></div><div id="mine"></div></div></section>
-  <div class="foot">Tap a book for its description, a few sample pages and its Amazon link.<br>
+  <div class="foot">Tap a book for its description, a few sample pages and Amazon links (used and new).<br>
     Covers and descriptions: Open Library. Sample pages: Google Books preview, when the publisher allows one. Prices: from your shopping list sheet.<br>
-    Your Want / Read / Not interested marks are saved in this browser — no login needed. <a href="#" id="hiddenlink"></a><br>
-    <a id="addlink" target="_blank" rel="noopener" style="opacity:.7">Owner: save permanently on GitHub (needs sign-in)</a></div>
+    <a id="addlink" target="_blank" rel="noopener">+ Add or update a book</a></div>
 </div>
 <script>
 const DATA = /*__DATA__*/null;
@@ -118,41 +106,12 @@ const $ = (s) => document.querySelector(s);
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const money = (v) => v == null ? '' : '$' + v.toFixed(2);
 const q = (b) => encodeURIComponent(b.t + ' ' + b.a);
-// one plain Amazon books search per book (title + author); the results page shows new, used and Kindle prices
-const amazon = (b) => 'https://www.amazon.com/s?k=' + encodeURIComponent(b.t + ' ' + b.a).replace(/%20/g, '+') + '&i=stripbooks';
+const amazonUsed = (b) => b.i10 ? 'https://www.amazon.com/gp/offer-listing/' + b.i10 + '/?condition=used' : 'https://www.amazon.com/s?k=' + q(b) + '&i=stripbooks';
+const amazonPage = (b) => b.i10 ? 'https://www.amazon.com/dp/' + b.i10 : 'https://www.amazon.com/s?k=' + q(b) + '&i=stripbooks';
 const issue = (b, status) => 'https://github.com/' + CFG.owner + '/' + CFG.repo + '/issues/new?template=add-book.yml&title=' + encodeURIComponent('Book: ' + (b ? b.t : '')) +
   (b ? '&book_title=' + encodeURIComponent(b.t) + '&author=' + encodeURIComponent(b.a) : '');
 let term = '';
-// ----- your marks, saved in this browser (no login): 'no' = not interested, 'want' = want to read, 'read' = read it
-const KEY = (b) => (b.t + '|' + b.a).toLowerCase();
-let MARK = {}; try { MARK = JSON.parse(localStorage.getItem('bookMarks') || '{}'); } catch (e) { MARK = {}; }
-let NOAUTH = {}; try { NOAUTH = JSON.parse(localStorage.getItem('bookNoAuthors') || '{}'); } catch (e) { NOAUTH = {}; }
-const saveMarks = () => { try { localStorage.setItem('bookMarks', JSON.stringify(MARK)); localStorage.setItem('bookNoAuthors', JSON.stringify(NOAUTH)); } catch (e) {} };
-let showHidden = false;
-// ----- learning in the browser: every mark nudges the topics of that book up (want / read) or down (not interested)
-const BYKEY = Object.fromEntries(B.map((b) => [KEY(b), b]));
-let FB = {}, FBN = 0;
-function learn() {
-  FB = {}; FBN = 0;
-  for (const [k, v] of Object.entries(MARK)) { const b = BYKEY[k]; if (!b || !(b.tags || []).length) continue;
-    const w = v === 'no' ? -1.5 : v === 'read' ? 1.2 : 1.0; FBN++;
-    for (const t of b.tags) FB[t] = (FB[t] || 0) + w / Math.sqrt(b.tags.length); }
-}
-function adj(b) {                         // base score from the daily update, nudged by your marks
-  const base = b.score || (b.st === 'rec' ? 2.2 : 1.8), tg = b.tags || [];
-  if (!FBN || !tg.length) return base;
-  const nudge = tg.reduce((s, t) => s + (FB[t] || 0), 0) / Math.sqrt(tg.length);
-  return base * Math.min(1.8, Math.max(0.35, 1 + 0.22 * nudge));
-}
-function likeWhich(b) {                   // the saved / read book it is most like, for the reason line
-  let best = null, bs = 0; const tg = new Set(b.tags || []);
-  for (const [k, v] of Object.entries(MARK)) { if (v === 'no') continue; const m = BYKEY[k]; if (!m || m === b) continue;
-    const o = (m.tags || []).filter((t) => tg.has(t)).length; if (o > bs) { bs = o; best = m; } }
-  return bs >= 2 ? best : null;
-}
-learn();
-const hidden = (b) => !showHidden && (MARK[KEY(b)] === 'no' || (NOAUTH[(b.a || '').toLowerCase()] && !['read', 'reading', 'owned'].includes(b.st)));
-const match = (b) => !hidden(b) && (!term || (b.t + ' ' + b.a).toLowerCase().includes(term));
+const match = (b) => !term || (b.t + ' ' + b.a).toLowerCase().includes(term);
 const hue = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
 function cover(b, badge) {
@@ -168,7 +127,7 @@ function card(b, badge, line) {
   d.onclick = () => open(b); d.onkeydown = (e) => { if (e.key === 'Enter') open(b); };
   d.append(cover(b, badge), mk('div', 'ct', b.t), mk('div', 'ca', b.a + (b.yr ? ' · ' + b.yr : '')));
   if (line) d.append(mk('div', 'cw', line));
-  const bt = mk('div', 'cbtn'); const a = mk('a', 'btn sm', 'Amazon'); a.href = amazon(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation();
+  const bt = mk('div', 'cbtn'); const a = mk('a', 'btn sm', 'Amazon used'); a.href = amazonUsed(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation();
   bt.append(a); d.append(bt);
   return d;
 }
@@ -186,7 +145,6 @@ function grid(el, rows, fn, limit) {
 const NEW = B.filter((b) => b.st === 'new').sort((a, b) => (b.yr || 0) - (a.yr || 0) || (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
 const REC = B.filter((b) => b.st === 'rec');
 const MORE = B.filter((b) => b.st === 'more');
-const MATCH = B.filter((b) => b.st === 'match').sort((a, b) => b.score - a.score);
 const SHOP = B.filter((b) => b.price != null || b.where || (b.st === 'want' && b.liked));
 const MINE = B.filter((b) => ['read', 'reading', 'owned', 'dnf'].includes(b.st));
 let recGroup = 'All', mineSt = 'all';
@@ -194,30 +152,7 @@ function drawNew() { grid($('#new'), NEW, (b) => card(b, ['New ' + (b.yr || ''),
 function drawRec() {
   const groups = ['All', ...new Set(REC.map((b) => b.group).filter(Boolean))];
   $('#recchips').replaceChildren(...groups.map((g) => { const c = mk('button', 'chip' + (g === recGroup ? ' on' : ''), g); c.onclick = () => { recGroup = g; drawRec(); }; return c; }));
-  grid($('#rec'), REC.filter((b) => (recGroup === 'All' || b.group === recGroup) && !MARK[KEY(b)]).sort((a, b) => adj(b) - adj(a)), (b) => card(b, null, b.why), recGroup === 'All' ? 18 : 0);
-}
-function drawMatch() {
-  const t = DATA.taste || []; const parts = [];
-  if (t.length) parts.push(document.createTextNode('What you like, learned from your books: '), ...t.slice(0, 12).map((x) => mk('span', null, x)));
-  if (FBN) { const up = Object.entries(FB).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k);
-    const dn = Object.entries(FB).filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([k]) => k);
-    const l = mk('div'); l.style.marginTop = '6px'; l.append(document.createTextNode('Learning from your ' + FBN + ' mark' + (FBN > 1 ? 's' : '') + ' in this browser — '));
-    if (up.length) l.append(document.createTextNode('more: ' + up.join(', ') + '. '));
-    if (dn.length) l.append(document.createTextNode('less: ' + dn.join(', ') + '. '));
-    const r = mk('a', null, 'Reset'); r.href = '#'; r.onclick = (e) => { e.preventDefault(); if (confirm('Clear all your Want / Read / Not interested marks in this browser?')) { MARK = {}; NOAUTH = {}; saveMarks(); learn(); drawAll(); } };
-    l.append(r); parts.push(l); }
-  $('#taste').replaceChildren(...parts);
-  const rows = MATCH.filter((b) => !MARK[KEY(b)]).sort((a, b) => adj(b) - adj(a));
-  grid($('#match'), rows, (b) => { const lk = FBN ? likeWhich(b) : null;
-    return card(b, b.newauthor ? ['New author', 'fresh'] : ['Match', 'match'], lk ? 'More like ' + lk.t + ', which you ' + (MARK[KEY(lk)] === 'read' ? 'read' : 'saved') + '. ' + b.why : b.why + (b.liked ? ' Like ' + b.liked + '.' : '')); }, 18);
-}
-function drawAuthors() {
-  const A = (DATA.authors || []).filter((x) => !term || x.a.toLowerCase().includes(term));
-  if (!A.length) { $('#authors').replaceChildren(mk('p', 'empty', 'Fills in after the next update.')); return; }
-  const l = mk('div', 'alist'); l.append(...A.map((x) => { const r = mk('div', 'arow'); const bk = B.find((b) => b.a === x.a);
-    r.onclick = () => bk ? open(bk) : window.open('https://www.amazon.com/s?k=' + encodeURIComponent(x.a).replace(/%20/g, '+') + '&i=stripbooks', '_blank', 'noopener');
-    r.append(mk('b', null, x.a), mk('div', null, 'Start with: ' + x.top), mk('div', null, 'Because you like ' + x.why)); return r; }));
-  $('#authors').replaceChildren(l);
+  grid($('#rec'), REC.filter((b) => recGroup === 'All' || b.group === recGroup), (b) => card(b, null, b.why), recGroup === 'All' ? 18 : 0);
 }
 function drawMore() { grid($('#more'), MORE, (b) => card(b, ['More', 'more'], b.why), 12); }
 function drawShop() {
@@ -229,7 +164,7 @@ function drawShop() {
     const mini = mk('div', 'mini'); if (b.cover) { const i = mk('img'); i.src = b.cover; i.alt = ''; i.loading = 'lazy'; mini.append(i); }
     const mid = mk('div'); mid.append(mk('div', 'ct', b.t + (b.got ? '  ✓ got it' : '')), mk('div', 'ca', b.a + (b.liked ? ' · because you liked ' + b.liked : '')), mk('div', 'cw', b.why || ''));
     const p = mk('div', 'p', money(b.price)); p.append(mk('small', null, [b.where, b.tip].filter(Boolean).join(' · ')));
-    const a = mk('a', 'btn sm', 'Amazon'); a.href = amazon(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation(); p.append(a);
+    const a = mk('a', 'btn sm', 'Amazon used'); a.href = amazonUsed(b); a.target = '_blank'; a.rel = 'noopener'; a.onclick = (e) => e.stopPropagation(); p.append(a);
     r.append(mini, mid, p); return r; }));
 }
 function drawMine() {
@@ -240,20 +175,13 @@ function drawMine() {
 }
 function drawTiles() {
   const year = new Date().getFullYear(), readY = MINE.filter((b) => b.st === 'read' && (b.fin || '').startsWith(String(year))).length;
-  const T = [['New releases', NEW.length, 'from your authors', '#s-new'], ['Smart picks', MATCH.filter((b) => !MARK[KEY(b)]).length, 'matched to your taste', '#s-match'],
+  const T = [['New releases', NEW.length, 'from authors on your lists', '#s-new'], ['Recommended', REC.length, 'picked for your taste', '#s-rec'],
     ['Shopping list', SHOP.filter((b) => !b.got).length, money(SHOP.filter((b) => !b.got).reduce((s, b) => s + (b.price || 0), 0)) + ' used', '#s-shop'],
     ['Read', MINE.filter((b) => b.st === 'read').length, readY + ' this year' + (CFG.goal ? ' · goal ' + CFG.goal : ''), '#s-mine']];
   $('#tiles').replaceChildren(...T.map(([l, n, s, to]) => { const t = mk('div', 'tile'); t.onclick = () => document.querySelector(to).scrollIntoView({ behavior: 'smooth' });
     t.append(mk('div', 'lbl', l), mk('div', 'big', String(n)), mk('div', 'sub', s)); return t; }));
 }
-function drawSaved() {
-  const rows = B.filter((b) => MARK[KEY(b)] === 'want' || MARK[KEY(b)] === 'read');
-  $('#s-saved').hidden = !rows.length;
-  if (rows.length) grid($('#saved'), rows, (b) => card(b, MARK[KEY(b)] === 'read' ? ['Read', 'got'] : ['Want', 'match'], b.why), 0);
-  const n = Object.values(MARK).filter((v) => v === 'no').length + Object.keys(NOAUTH).length;
-  $('#hiddenlink').textContent = n ? (showHidden ? 'Hide the books you marked not interested' : 'Show ' + n + ' hidden (not interested)') : '';
-}
-function drawAll() { drawSaved(); drawTiles(); drawNew(); drawMatch(); drawAuthors(); drawRec(); drawMore(); drawShop(); drawMine(); }
+function drawAll() { drawTiles(); drawNew(); drawRec(); drawMore(); drawShop(); drawMine(); }
 
 // ----- book details, sample pages and links
 let back = null;
@@ -265,7 +193,7 @@ function open(b) {
   const md = mk('div', 'md'); const left = mk('div'); left.append(cover(b)); const right = mk('div');
   right.append(mk('h3', null, b.t), mk('div', 'by', b.a));
   const facts = mk('div', 'facts'); const f = (l, v) => { if (v == null || v === '') return; const s = mk('span'); s.append(document.createTextNode(l + ' '), mk('b', null, String(v))); facts.append(s); };
-  f('First published', b.yr); f('Pages', b.pages); f('Group', b.group || null); f('Open Library rating', b.olr ? b.olr + ' / 5 (' + b.olrn + ')' : null);
+  f('First published', b.yr); f('Pages', b.pages); f('Genre', b.genre !== 'Other' ? b.genre : null); f('Open Library rating', b.olr ? b.olr + ' / 5 (' + b.olrn + ')' : null);
   f('Your rating', b.r ? '★'.repeat(Math.round(b.r)) : null); f('Used price', b.price != null ? money(b.price) + (b.where ? ' at ' + b.where : '') : null);
   right.append(facts);
   if (b.why || b.liked) { const w = mk('div', 'why', b.why || ''); if (b.liked) w.append(mk('small', null, 'Because you liked ' + b.liked + (b.tip ? ' · Tip: ' + b.tip : ''))); right.append(w); }
@@ -274,16 +202,11 @@ function open(b) {
   const acts = mk('div', 'acts');
   const link = (txt, href, cls) => { const a = mk('a', 'btn' + (cls ? ' ' + cls : ''), txt); a.href = href; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); };
   const rd = mk('button', 'btn', '📖 Read sample pages'); acts.append(rd);
-  link('Open on Amazon', amazon(b));
+  link('Amazon — used offers', amazonUsed(b)); link('Amazon page (new & Kindle)', amazonPage(b), 'ghost');
   link('ThriftBooks', 'https://www.thriftbooks.com/browse/?b.search=' + q(b), 'ghost');
   if (b.ol) link('Open Library', 'https://openlibrary.org' + b.ol, 'ghost');
-  const markBtn = (val, on, off) => { const m = mk('button', 'btn ' + (MARK[KEY(b)] === val ? '' : 'ghost'), MARK[KEY(b)] === val ? on : off);
-    m.onclick = () => { if (MARK[KEY(b)] === val) delete MARK[KEY(b)]; else MARK[KEY(b)] = val; saveMarks(); learn(); drawAll(); if (val === 'no' && MARK[KEY(b)] === 'no') close(); else open(b); }; acts.append(m); };
-  markBtn('want', '★ On my want list', '☆ Want to read'); markBtn('read', '✓ Read', '✓ Read it'); markBtn('no', '👎 Not interested (undo)', '👎 Not interested');
-  if (b.a && !['read', 'reading', 'owned'].includes(b.st)) { const al = (b.a || '').toLowerCase(); const m = mk('button', 'btn ghost', NOAUTH[al] ? 'Show ' + b.a + ' again' : 'Hide all by ' + b.a);
-    m.onclick = () => { if (NOAUTH[al]) delete NOAUTH[al]; else NOAUTH[al] = 1; saveMarks(); drawAll(); if (NOAUTH[al]) close(); else open(b); }; acts.append(m); }
+  link(b.st === 'rec' || b.st === 'new' || b.st === 'more' ? '+ Add to my list' : 'Update this book', issue(b), 'ghost');
   right.append(acts);
-  const u = mk('div', 'url'); const ua = mk('a', null, amazon(b)); ua.href = amazon(b); ua.target = '_blank'; ua.rel = 'noopener'; u.append(document.createTextNode('Amazon: '), ua); right.append(u);
   md.append(left, right); box.append(md);
   // sample pages: Google Books embedded viewer by ISBN (English editions first); "next edition" if one has no preview
   const reader = mk('div', 'reader'); const bar = mk('div', 'rbar'); const fr = mk('iframe'); fr.title = 'Sample pages'; fr.setAttribute('allowfullscreen', '');
@@ -304,7 +227,6 @@ function open(b) {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 $('#q').addEventListener('input', (e) => { term = e.target.value.trim().toLowerCase(); drawAll(); });
 $('#addlink').href = issue(null);
-$('#hiddenlink').onclick = (e) => { e.preventDefault(); showHidden = !showHidden; drawAll(); };
 $('#upd').textContent = 'Updated ' + new Date(DATA.gen).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 drawAll();
 if (location.hash.length > 1) { const t = decodeURIComponent(location.hash.slice(1)); const b = B.find((x) => x.t === t); if (b) open(b); }

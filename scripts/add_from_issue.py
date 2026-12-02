@@ -10,7 +10,7 @@ for m in re.finditer(r"^###\s+(.+?)\s*\n+(.*?)(?=\n###\s|\Z)", body, re.S | re.M
 title, author = fields.get("title", ""), fields.get("author", "")
 if not title:
     print("no title in the issue"); sys.exit(1)
-STATUS = {"want to read": "want", "got it (on my shelf)": "owned", "reading": "reading", "read": "read", "did not finish": "dnf", "not interested": "no", "remove from my lists": "remove"}
+STATUS = {"want to read": "want", "got it (on my shelf)": "owned", "reading": "reading", "read": "read", "did not finish": "dnf", "remove from my lists": "remove"}
 status = STATUS.get(fields.get("status", "").lower(), "want")
 rating = re.sub(r"[^0-5.]", "", fields.get("rating", "").split(" ")[0]) if fields.get("rating", "").strip() not in ("", "None") else ""
 fold = lambda s: re.sub(r"[^a-z0-9]+", " ", unicodedata.normalize("NFD", s or "").encode("ascii", "ignore").decode().lower()).strip()
