@@ -23,6 +23,7 @@ body:
         - Reading
         - Read
         - Did not finish
+        - Not interested
         - Remove from my lists
     validations:
       required: true
