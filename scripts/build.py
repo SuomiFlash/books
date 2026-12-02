@@ -274,7 +274,7 @@ for score, d, hits, like in scored:
     if per_author[fold(d["a"])] >= 2: continue
     per_author[fold(d["a"])] += 1
     picks.append((score, d, hits, like))
-    if len(picks) >= 36: break
+    if len(picks) >= 120: break        # a bigger pool: the page re-ranks it from your Want / Read / Not interested marks
 for score, d, hits, like in picks:
     b = {"t": d["t"], "a": d["a"], "st": "match", "r": None, "start": None, "fin": None, "cp": None, "pages": None, "isbn": "", "notes": "",
          "why": "Matches your taste: " + ", ".join(hits[:3]) + ".", "liked": like["t"] if like else "", "score": round(score, 2),
@@ -290,6 +290,7 @@ for score, d, hits, like in scored[:300]:
     fa = fold(d["a"])
     if fa in known_a or fa in no_a: continue
     auth[d["a"]][0] += score; auth[d["a"]][1] = auth[d["a"]][1] or d; auth[d["a"]][2].update(hits[:3])
+for b in out: b["tags"] = sorted(atoms(b.get("subj")), key=lambda x: -abs(prof.get(x, 0)))[:30]   # topic tags for re-ranking in the browser
 authors = [{"a": a, "score": round(v[0], 2), "top": v[1]["t"], "why": ", ".join(x for x, _ in v[2].most_common(3))} for a, v in sorted(auth.items(), key=lambda x: -x[1][0])[:12]]
 print("smart picks", len(picks), "| authors to try", len(authors))
 json.dump(META, open("state/meta.json", "w"), ensure_ascii=False)
